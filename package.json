@@ -2,18 +2,15 @@
   "name": "laternmoss",
   "private": true,
   "version": "1.0.0",
-  "description": "Ink Studio, installed in the cloud from GitHub.",
+  "description": "North Gate, a hand-painted pixel-art toll window.",
   "scripts": {
-    "bake": "node scripts/bake-assets.mjs",
     "dev": "vite --host 0.0.0.0 --port 4747",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0 --port 4747",
-    "studio": "ink-studio",
     "test": "node --test src/judge.test.js"
   },
   "dependencies": {
-    "@fontsource/press-start-2p": "^5.2.5",
-    "@shapeshift-labs/ink-studio": "github:siliconjungle/shapeshift-labs-ink-studio"
+    "@fontsource/press-start-2p": "^5.2.5"
   },
   "devDependencies": {
     "vite": "^6.0.3"

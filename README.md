@@ -1,6 +1,6 @@
 # North Gate
 
-A first-person toll window built with [Ink Studio](https://github.com/siliconjungle/shapeshift-labs-ink-studio). Cars, vans, bikes, and trucks keep pulling up. You take the cash from the driver's hand and keep the fee only when it matches the board.
+A first-person toll window painted in crisp pixel art. Cars, vans, bikes, and trucks keep pulling up through the snow at North Gate. You take the cash from the driver's hand and keep the fee only when it matches the board.
 
 | Vehicle | Fee |
 | --- | --- |
@@ -15,7 +15,7 @@ Take is E, Accept is A, Change is C, Send back is R. Clicking the picture takes 
 
 ## Run it
 
-Node 18 or later. The Ink Studio package is a GitHub dependency, about 98 MB, downloaded on the machine that runs `npm install`. It is not stored in git.
+Node 18 or later.
 
 ```sh
 npm install
@@ -23,10 +23,4 @@ npm test
 npm run dev
 ```
 
-The dev server listens on port 4747. `npm run build` writes the static site to `dist/`. `npm run bake` rebuilds `public/booth.json` from the sculpted solids in `scripts/shapes.js`.
-
-A still of the window, without the game, renders with:
-
-```sh
-npx ink-studio render studio/preview.js --colored --w 480 --h 270
-```
+The dev server listens on port 4747. `npm run build` writes the static site to `dist/`.
