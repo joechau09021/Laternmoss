@@ -1,0 +1,5 @@
+node_modules
+studio/out
+studio/snaps
+.DS_Store
+*.local

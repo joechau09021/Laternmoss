@@ -1,0 +1,12 @@
+{
+  "name": "laternmoss",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Ink Studio, installed in the cloud from GitHub.",
+  "scripts": {
+    "studio": "ink-studio"
+  },
+  "dependencies": {
+    "@shapeshift-labs/ink-studio": "github:siliconjungle/shapeshift-labs-ink-studio"
+  }
+}
