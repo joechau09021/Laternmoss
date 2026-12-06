@@ -58,10 +58,11 @@ const LOOKS = {
   truck: { hair: 0xf4f1ea, shirt: 0xe07a32, legs: 0x3a2a24, skin: 0xd7a88a },
 };
 
-export function makeChibi(kind) {
+export function makeChibi(kind, pose = "stand") {
   const look = LOOKS[kind] || LOOKS.car;
   const group = new THREE.Group();
   group.name = "driver";
+  const sitting = pose === "sit";
 
   const skin = toon(look.skin);
   const shirt = toon(look.shirt);
@@ -69,61 +70,74 @@ export function makeChibi(kind) {
   const hairMat = toon(look.hair);
 
   const torso = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.32, 0.2), shirt);
-  torso.position.y = 0.72;
+  torso.position.y = sitting ? 0.64 : 0.72;
   torso.castShadow = true;
   group.add(torso);
 
-  const hip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.18), legs);
-  hip.position.y = 0.5;
+  const hip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.2), legs);
+  hip.position.y = sitting ? 0.46 : 0.5;
   hip.castShadow = true;
   group.add(hip);
 
   for (const x of [-0.08, 0.08]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.28, 0.1), legs);
-    leg.position.set(x, 0.28, 0);
-    leg.castShadow = true;
-    group.add(leg);
+    const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.1, sitting ? 0.24 : 0.28, 0.1), legs);
+    const shin = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.1), legs);
     const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.16), toon(0x2a2a30));
-    shoe.position.set(x, 0.12, 0.02);
+    if (sitting) {
+      thigh.position.set(x, 0.4, 0.14);
+      thigh.rotation.x = Math.PI / 2;
+      shin.position.set(x, 0.26, 0.26);
+      shoe.position.set(x, 0.16, 0.3);
+    } else {
+      thigh.position.set(x, 0.28, 0);
+      shin.visible = false;
+      shoe.position.set(x, 0.12, 0.02);
+    }
+    thigh.castShadow = true;
+    shin.castShadow = true;
     shoe.castShadow = true;
-    group.add(shoe);
+    group.add(thigh, shin, shoe);
   }
 
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16), skin);
   head.scale.set(1.05, 0.96, 0.92);
-  head.position.y = 1.08;
+  head.position.y = sitting ? 0.98 : 1.08;
   head.castShadow = true;
   group.add(head);
 
   const hair = new THREE.Mesh(new THREE.SphereGeometry(0.21, 20, 12), hairMat);
   hair.scale.set(1.08, 0.62, 1.05);
-  hair.position.y = 1.2;
+  hair.position.y = sitting ? 1.1 : 1.2;
   hair.castShadow = true;
   group.add(hair);
 
   const bang = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.08), hairMat);
-  bang.position.set(0, 1.16, 0.16);
+  bang.position.set(0, sitting ? 1.06 : 1.16, 0.16);
   group.add(bang);
 
   const face = new THREE.Mesh(
     new THREE.PlaneGeometry(0.3, 0.3),
     new THREE.MeshBasicMaterial({ map: faceTexture(kind), transparent: true, depthWrite: false }),
   );
-  face.position.set(0, 1.06, 0.19);
+  face.position.set(0, sitting ? 0.96 : 1.06, 0.19);
   group.add(face);
 
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.28, 0.09), shirt);
-  arm.position.set(-0.24, 0.7, 0.12);
-  arm.rotation.z = 0.7;
-  arm.rotation.x = 0.4;
-  arm.castShadow = true;
-  group.add(arm);
-
-  const hand = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.1), skin);
-  hand.position.set(-0.36, 0.58, 0.22);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.09, sitting ? 0.26 : 0.28, 0.09), shirt);
+  const hand = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.11), skin);
   hand.name = "pay";
+  if (sitting) {
+    arm.position.set(0.04, 0.74, 0.14);
+    arm.rotation.x = 1.05;
+    hand.position.set(0.05, 0.8, 0.3);
+  } else {
+    arm.position.set(-0.24, 0.7, 0.12);
+    arm.rotation.z = 0.7;
+    arm.rotation.x = 0.4;
+    hand.position.set(-0.36, 0.58, 0.22);
+  }
+  arm.castShadow = true;
   hand.castShadow = true;
-  group.add(hand);
+  group.add(arm, hand);
 
   group.traverse((obj) => {
     if (obj.isMesh) obj.castShadow = true;

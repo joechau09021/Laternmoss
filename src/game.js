@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { makeBike, makeCash, makeChibi } from "./chibi.js";
 import { judge } from "./judge.js";
@@ -8,12 +9,14 @@ const FEES = { bike: 8, car: 15, van: 22, truck: 40 };
 const LABEL = { bike: "Bike", car: "Car", van: "Van", truck: "Truck" };
 const KINDS = ["bike", "car", "van", "truck"];
 const FILES = { car: "/models/sedan.glb", van: "/models/van.glb", truck: "/models/truck.glb" };
-const STOP = 7.1;
-const GAP = 6.8;
+const STOP = 0;
+const GAP = 7.2;
+const BOOTH = new THREE.Vector3(-2.85, 1.55, 0.08);
+const LOOK = new THREE.Vector3(2.2, 1.18, 0.15);
 
 const smooth = (t) => t * t * (3 - 2 * t);
-const restHand = new THREE.Vector3(1.15, 0.92, 3.55);
-const tillSpot = new THREE.Vector3(0.15, 0.96, 2.9);
+const restHand = new THREE.Vector3(-1.85, 0.98, 0.95);
+const tillSpot = new THREE.Vector3(-2.05, 1.0, 0.15);
 
 function encounter(kind, exact) {
   const fee = FEES[kind];
@@ -30,33 +33,75 @@ function encounter(kind, exact) {
   return { fee, offer: Math.max(1, fee - cut), line: "It's light. That's the whole stack." };
 }
 
+function fadeGlass(texture) {
+  const image = texture.image;
+  if (!image || texture.userData.glass) return;
+  const canvas = document.createElement("canvas");
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const context = canvas.getContext("2d");
+  context.drawImage(image, 0, 0);
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+  const data = pixels.data;
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+    if (b > 175 && g > 160 && r > 140 && b > r + 8) data[i + 3] = 0;
+  }
+  context.putImageData(pixels, 0, 0);
+  texture.image = canvas;
+  texture.userData.glass = true;
+  texture.needsUpdate = true;
+}
+
 function prepareVehicle(root, length) {
   root.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(root);
-  const size = box.getSize(new THREE.Vector3());
-  const center = box.getCenter(new THREE.Vector3());
-  root.position.sub(center);
+  let box = new THREE.Box3().setFromObject(root);
+  let size = box.getSize(new THREE.Vector3());
+  if (size.x > size.z) {
+    root.rotation.y = Math.PI / 2;
+    root.updateMatrixWorld(true);
+  }
+  box = new THREE.Box3().setFromObject(root);
+  size = box.getSize(new THREE.Vector3());
+  root.position.sub(box.getCenter(new THREE.Vector3()));
   const fitted = new THREE.Group();
   fitted.add(root);
   fitted.scale.setScalar(length / Math.max(size.x, size.z, 0.001));
   fitted.updateMatrixWorld(true);
   const grounded = new THREE.Box3().setFromObject(fitted);
   fitted.position.y -= grounded.min.y;
+  fitted.updateMatrixWorld(true);
+  const finalSize = new THREE.Box3().setFromObject(fitted).getSize(new THREE.Vector3());
   fitted.traverse((obj) => {
-    if (obj.isMesh) {
-      obj.castShadow = true;
-      obj.receiveShadow = true;
+    if (!obj.isMesh) return;
+    obj.castShadow = true;
+    obj.receiveShadow = true;
+    const materials = [].concat(obj.material);
+    for (const material of materials) {
+      if (material.map) fadeGlass(material.map);
+      material.alphaTest = 0.45;
+      material.transparent = false;
+      material.depthWrite = true;
     }
   });
-  return fitted;
+  return { fitted, size: finalSize };
 }
 
-function seatDriver(vehicle, kind) {
-  const driver = makeChibi(kind);
-  driver.scale.setScalar(0.7);
-  driver.position.set(1.15, 0.48, 0.05);
-  driver.rotation.y = -0.6;
+function seatDriver(vehicle, size, kind) {
+  const driver = makeChibi(kind, "sit");
+  driver.scale.setScalar((size.y * 0.5) / 1.12);
+  driver.position.set(size.x * 0.12, size.y * 0.4, size.z * 0.06);
+  driver.rotation.y = Math.PI / 2;
   vehicle.add(driver);
+
+  const cloth = new THREE.MeshStandardMaterial({ color: 0x24303a, roughness: 0.82 });
+  const cushion = new THREE.Mesh(new THREE.BoxGeometry(size.x * 0.22, size.y * 0.06, size.z * 0.14), cloth);
+  cushion.position.set(size.x * 0.02, size.y * 0.4, size.z * 0.05);
+  const backrest = new THREE.Mesh(new THREE.BoxGeometry(size.x * 0.06, size.y * 0.22, size.z * 0.12), cloth);
+  backrest.position.set(-size.x * 0.04, size.y * 0.54, size.z * 0.02);
+  vehicle.add(cushion, backrest);
   vehicle.userData.pay = driver.getObjectByName("pay");
 }
 
@@ -70,10 +115,10 @@ async function loadTemplates() {
           loader.load(
             url,
             (gltf) => {
-              const fitted = prepareVehicle(gltf.scene, kind === "truck" ? 6.2 : kind === "van" ? 4.8 : 4.3);
+              const { fitted, size } = prepareVehicle(gltf.scene, kind === "truck" ? 6.4 : kind === "van" ? 5.1 : 4.5);
               const rig = new THREE.Group();
               rig.add(fitted);
-              seatDriver(rig, kind);
+              seatDriver(rig, size, kind);
               templates[kind] = rig;
               resolve();
             },
@@ -97,10 +142,17 @@ export async function createGame(canvas, hud) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   const { barrier, signal } = buildWorld(scene);
-  const camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.08, 80);
-  camera.position.set(-0.35, 1.62, 2.25);
-  camera.lookAt(1.7, 1.15, 7.4);
+  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.08, 80);
+  const look = new THREE.Vector3();
+  let lookYaw = 0;
+  let lookPitch = 0;
+  canvas.addEventListener("mousemove", (event) => {
+    lookYaw = THREE.MathUtils.clamp(lookYaw - event.movementX * 0.0022, -0.75, 0.75);
+    lookPitch = THREE.MathUtils.clamp(lookPitch - event.movementY * 0.0016, -0.32, 0.28);
+  });
 
   const cash = makeCash();
   scene.add(cash);
@@ -374,8 +426,8 @@ export async function createGame(canvas, hud) {
       cash.visible = false;
     }
     for (const car of cars) {
-      car.mesh.position.set(1.65 + car.slide, 0, car.z);
-      car.mesh.rotation.y = Math.PI * 0.92;
+      car.mesh.position.set(2.55 + car.slide, 0, car.z);
+      car.mesh.rotation.y = Math.PI;
       car.mesh.traverse((obj) => {
         if (obj.name && obj.name.startsWith("wheel")) obj.rotation.x -= car.speed * dt * 4;
       });
@@ -383,8 +435,11 @@ export async function createGame(canvas, hud) {
     barrier.rotation.z = -gate * 1.15;
     signal.material.color.set(gate > 0.55 ? 0x3caf62 : 0xe23b3b);
     signal.material.emissive.set(gate > 0.55 ? 0x3caf62 : 0xe23b3b);
-    const wobble = (Math.random() - 0.5) * shake * 0.04;
-    camera.position.x = -0.35 + wobble;
+    const wobble = (Math.random() - 0.5) * shake * 0.03;
+    camera.position.set(BOOTH.x + wobble, BOOTH.y, BOOTH.z);
+    look.copy(LOOK).sub(camera.position);
+    look.applyEuler(new THREE.Euler(lookPitch, lookYaw, 0, "YXZ"));
+    camera.lookAt(camera.position.x + look.x, camera.position.y + look.y, camera.position.z + look.z);
     renderer.render(scene, camera);
     syncHud();
   }
