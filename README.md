@@ -1,6 +1,6 @@
 # North Gate
 
-A first-person toll window painted in crisp pixel art. Cars, vans, bikes, and trucks keep pulling up through the snow at North Gate. You take the cash from the driver's hand and keep the fee only when it matches the board.
+A first-person 3D toll window. The lane, booth, and light are built for this game. Sedan, van, truck, and cone models are Kenney’s Car Kit (CC0). Drivers are chibi characters with pixel faces. Cars keep pulling up. You take the cash from the driver’s hand and keep the fee only when it matches the board.
 
 | Vehicle | Fee |
 | --- | --- |

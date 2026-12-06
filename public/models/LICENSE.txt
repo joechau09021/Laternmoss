@@ -1,0 +1,5 @@
+Kenney Car Kit models in this folder (sedan.glb, van.glb, truck.glb, cone.glb)
+by Kenney, https://kenney.nl
+
+License: CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
